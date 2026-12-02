@@ -328,6 +328,20 @@ class TestGenerators < Minitest::Test
     end
   end
 
+  # 0.0 and -0.0 compare equal, so the max_value < min_value check above
+  # lets the pair through, but no float lies between 0.0 and -0.0. The
+  # engine rejects the pair as an argument error since libhegel 0.53.3.
+  # Measured against 0.53.2, the same draw raised HEGEL_E_INTERNAL, which
+  # calls itself a bug in hegel rather than in the arguments.
+  def test_floats_from_positive_zero_to_negative_zero_raises_at_draw_time
+    error = assert_raises(Hegel::Error) do
+      Hegel.test(verbosity: :quiet) { |tc| tc.draw(floats(min_value: 0.0, max_value: -0.0)) }
+    end
+
+    assert_includes error.message, "HEGEL_E_INVALID_ARG"
+    assert_includes error.message, "must be <= max_value"
+  end
+
   # min_value == max_value is the boundary the < check must not reject: it
   # names an exact value, not an empty range.
   def test_floats_min_value_equals_max_value_returns_that_value
