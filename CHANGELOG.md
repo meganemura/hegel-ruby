@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-02
+
+### Engine: libhegel 0.53.3 (was 0.53.2)
+
+The [libhegel 0.53.3 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.3)
+describe 0.53.3.
+
+Each platform gem carries `libhegel` 0.53.3. A caller has nothing to
+change. The C ABI keeps the same functions, arguments, and constants.
+
+In 0.53.3, the engine rejects the float bounds 0.0 to -0.0 as an argument
+error. These two values compare equal, but no float lies between them.
+Thus `floats(min_value: 0.0, max_value: -0.0)` now raises a
+`Hegel::Error` that names `HEGEL_E_INVALID_ARG` when it is drawn. Before,
+the same draw raised a `Hegel::Error` that names `HEGEL_E_INTERNAL` and
+calls itself a bug in hegel.
+
 ## [0.5.5] - 2026-11-25
 
 ### Engine: libhegel 0.53.2 (was 0.53.0)
@@ -664,6 +681,7 @@ The engine is called through the `ffi` gem. Each platform gem carries the
 matching `libhegel` 0.32.5 build. The platform-independent gem carries none,
 so a run on it needs `HEGEL_LIBHEGEL_PATH` pointing at a local build.
 
+[0.5.6]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.6
 [0.5.5]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.5
 [0.5.4]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.4
 [0.5.3]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.3
