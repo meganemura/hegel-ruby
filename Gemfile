@@ -19,3 +19,11 @@ gem "simplecov", "1.0.3"
 # Mutation testing only; `bundle exec mutineer run` reads it. Pinned exact,
 # and never required at load time, so the library and its tests do not see it.
 gem "mutineer", "1.6.0", require: false
+
+# Type checking only; `rake types` runs Steep over examples/typed_tests, which
+# reads sig/ the way a project that installs this gem does. Pinned exact. The
+# test job leaves the group out (BUNDLE_WITHOUT=types), so the platforms that
+# run the suite never build it.
+group :types do
+  gem "steep", "2.1.0", require: false
+end

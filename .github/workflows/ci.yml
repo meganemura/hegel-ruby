@@ -13,6 +13,9 @@ jobs:
   test:
     name: Ruby ${{ matrix.ruby }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    # Steep is for the types job alone, so ten platforms do not build it.
+    env:
+      BUNDLE_WITHOUT: types
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +53,26 @@ jobs:
         run: bundle exec rake libhegel:fetch
       - name: Run the tests and the linter
         run: bundle exec rake
+
+  # sig/ is what a project that type-checks its tests reads. This job holds
+  # it to examples/typed_tests: the tests there type-check, each mistake there
+  # is a Steep error, and the tests pass when they run.
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Fetch the pinned libhegel
+        run: bundle exec rake libhegel:fetch
+      - name: Check the signatures and the typed example
+        run: bundle exec rake types
 
   # Mutation testing over lib/ took 17 minutes on the libhegel 0.45.0 move,
   # so it runs in full on every push and pull request, on one platform. It fails on a survivor that

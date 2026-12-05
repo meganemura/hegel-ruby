@@ -59,7 +59,7 @@ Gem::Specification.new do |spec|
     ls.readlines("\x0", chomp: true).reject do |f|
       (f == gemspec) ||
         f.start_with?(*%w[bin/ Gemfile .gitignore test/ .github/ .standard.yml .mutineer.yml justfile .claude/ CLAUDE.md
-          .claude-plugin/ NOTICE-libhegel.txt])
+          .claude-plugin/ NOTICE-libhegel.txt examples/])
     end
   end
   spec.bindir = "exe"

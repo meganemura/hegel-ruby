@@ -45,6 +45,7 @@ An index of the design records for `hegel-ruby`.
 - [0036: Follow Ruby's Unicode version](adr/0036-follow-rubys-unicode-version.md)
 - [0037: Send a maximum at the engine's default sentinel as no bound](adr/0037-send-a-maximum-at-the-engine-default-sentinel-as-no-bound.md)
 - [0038: Hand the engine a failure summary and detail](adr/0038-hand-the-engine-a-failure-summary-and-detail.md)
+- [0039: Give each generator its value type in sig/](adr/0039-give-each-generator-its-value-type-in-sig.md)
 
 A new decision gets a new record. A changed decision supersedes the old
 record instead of editing it, so the history stays readable.

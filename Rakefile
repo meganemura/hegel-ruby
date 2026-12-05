@@ -101,3 +101,34 @@ namespace :mutation do
     write_mutation_baseline(report, MUTATION_BASELINE)
   end
 end
+
+# Type checking, with Steep from the Gemfile's types group. examples/typed_tests
+# reads sig/ through `library "hegeltest"`, the way a project that installs
+# the gem does, so this checks what a user's test code sees.
+TYPED_EXAMPLE = "examples/typed_tests"
+
+desc "Validate sig/, type-check #{TYPED_EXAMPLE}, and run its tests"
+task :types do
+  # Steep's printer crashes on non-ASCII source under a C locale.
+  env = {"LANG" => "C.UTF-8"}
+  sh env, "bundle", "exec", "rbs", "-r", "date", "-r", "ipaddr", "-I", "sig", "validate"
+  sh env, "bundle", "exec", "steep", "check", "--group=test", chdir: TYPED_EXAMPLE
+  # Every mistake must still be an error, and nothing else may be one.
+  sh env, "bundle", "exec", "steep", "check", "--group=mistakes", "--with-expectations=steep_expectations.yml",
+    chdir: TYPED_EXAMPLE
+
+  # Steep exits 0 when it gives up on a whole file; `steep stats` is where
+  # that shows, as a row whose status is error.
+  require "csv"
+  stats = IO.popen(env, %w[bundle exec steep stats --format=csv], chdir: TYPED_EXAMPLE, &:read)
+  abort "steep stats failed" unless $?.success?
+  skipped = CSV.parse(stats, headers: true).reject { |row| row["Status"] == "success" }
+  abort "Steep did not check: #{skipped.map { |row| row["File"] }.join(", ")}" if skipped.any?
+
+  # The same tests run, so a signature that names a type the code does not
+  # draw fails here even where Steep accepts it.
+  libhegel = File.expand_path("tmp/libhegel/#{Hegel::LIBHEGEL_VERSION}", __dir__)
+  tests = Dir["#{TYPED_EXAMPLE}/test/*_test.rb"].sort.map { |path| File.expand_path(path) }
+  sh({"HEGEL_LIBHEGEL_PATH" => ENV.fetch("HEGEL_LIBHEGEL_PATH", libhegel)}, "ruby", "-Ilib",
+    "-e", "ARGV.each { |path| require path }", *tests)
+end

@@ -1,0 +1,14 @@
+# test/test_helper.rb includes the generator methods into every test, so the
+# signatures say so too.
+class Minitest::Test
+  include Hegel::Syntax::Methods
+end
+
+class CartTest < Minitest::Test
+end
+
+class CartMistakes < Minitest::Test
+end
+
+class GeneratorTypesTest < Minitest::Test
+end

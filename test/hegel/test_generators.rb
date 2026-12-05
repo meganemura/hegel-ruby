@@ -897,6 +897,11 @@ class TestGenerators < Minitest::Test
     assert_all_examples(sampled_from([1, 2, 3])) { |v| [1, 2, 3].include?(v) }
   end
 
+  def test_sampled_from_accepts_a_range_and_a_set
+    assert_all_examples(sampled_from(1..3)) { |v| [1, 2, 3].include?(v) }
+    assert_all_examples(sampled_from(Set[:a, :b])) { |v| %i[a b].include?(v) }
+  end
+
   # Construction alone must not raise (the generator built here is empty,
   # the invalid case); only the draw below does.
   def test_sampled_from_empty_collection_raises_at_draw_time

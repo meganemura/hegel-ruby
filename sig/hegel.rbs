@@ -3,6 +3,13 @@ module Hegel
   LIBHEGEL_VERSION: String
   FATAL_EXCEPTIONS: Array[singleton(Exception)]
 
+  # What sampled_from, permutations, subsequences, and samples read from
+  # their argument: they call to_a alone, so a Range fits as well as an
+  # Array, a Set, or a Hash.
+  interface _Elements[T]
+    def to_a: () -> Array[T]
+  end
+
   class Error < StandardError
   end
 
@@ -34,7 +41,7 @@ module Hegel
     def entries: () -> Array[[:draw, String, untyped, Integer] | [:note, untyped, Integer]]?
     def draw_integer: (Integer min_value, Integer max_value, ?label: String?) -> Integer
     def draw_boolean: (?Float p, ?label: String?) -> bool
-    def draw: (Generator generator, ?label: String?) -> untyped
+    def draw: [T] (Generator[T] generator, ?label: String?) -> T
     def assume: (boolish condition) -> void
     def reject: () -> bot
     def note: (?untyped? message) ?{ () -> untyped } -> void
@@ -122,28 +129,30 @@ module Hegel
     def free_all: (untyped impl, untyped ctx) -> void
   end
 
-  class Generator
+  # T is the type of the values a draw returns. TestCase#draw hands back a T,
+  # so a type checker follows a drawn value into the code under test.
+  class Generator[out T]
     FILTER_ATTEMPT_LABEL: Integer
 
     def self.label: () -> Integer
     def self.label_of: (untyped part) -> Integer
-    def do_draw: (untyped tc) -> untyped
-    def do_draw_filtered: (untyped tc, Proc predicate) -> untyped
+    def do_draw: (untyped tc) -> T
+    def do_draw_filtered: (untyped tc, Proc predicate) -> T
     def label: () -> Integer
-    def map: () { (untyped) -> untyped } -> Generator
-    def filter: () { (untyped) -> boolish } -> Generator
+    def map: [U] () { (T) -> U } -> Generator[U]
+    def filter: () { (T) -> boolish } -> Generator[T]
 
-    class Mapped < Generator
-      def initialize: (Generator source, Proc block) -> void
-      def do_draw: (untyped tc) -> untyped
+    class Mapped[out U] < Generator[U]
+      def initialize: (Generator[untyped] source, Proc block) -> void
+      def do_draw: (untyped tc) -> U
     end
 
-    class Filtered < Generator
+    class Filtered[out T] < Generator[T]
       MAX_ATTEMPTS: Integer
 
-      def initialize: (Generator source, Proc block) -> void
-      def do_draw: (untyped tc) -> untyped
-      def do_draw_filtered: (untyped tc, Proc predicate) -> untyped
+      def initialize: (Generator[T] source, Proc block) -> void
+      def do_draw: (untyped tc) -> T
+      def do_draw_filtered: (untyped tc, Proc predicate) -> T
     end
   end
 
@@ -156,12 +165,12 @@ module Hegel
     def self.format_date: (Array[Integer] date) -> String
     def self.format_time: (Array[Integer] time) -> String
 
-    class BooleanGenerator < Generator
+    class BooleanGenerator < Generator[bool]
       def initialize: (p: Float) -> void
       def do_draw: (untyped tc) -> bool
     end
 
-    class IntegerGenerator < Generator
+    class IntegerGenerator < Generator[Integer]
       INT64_MIN: Integer
       INT64_MAX: Integer
 
@@ -169,7 +178,7 @@ module Hegel
       def do_draw: (untyped tc) -> Integer
     end
 
-    class FloatGenerator < Generator
+    class FloatGenerator < Generator[Float]
       WIDTH: Integer
 
       def initialize: (min_value: Float?, max_value: Float?, allow_nan: bool?, allow_infinity: bool?, exclude_min: bool, exclude_max: bool, allow_subnormal: bool?) -> void
@@ -185,7 +194,7 @@ module Hegel
     CODECS: Array[String]
     SURROGATE_CATEGORIES: Array[String]
 
-    class CharactersGenerator < Generator
+    class CharactersGenerator < Generator[String]
       def initialize: (?codec: String?, ?min_codepoint: Integer?, ?max_codepoint: Integer?, ?categories: Array[String]?, ?exclude_categories: Array[String]?, ?include_characters: String?, ?exclude_characters: String?) -> void
       def do_draw: (untyped tc) -> String
       def options: () -> Hash[Symbol, untyped]
@@ -197,7 +206,7 @@ module Hegel
       def engine_options: (String name) -> Hash[Symbol, untyped]
     end
 
-    class TextGenerator < Generator
+    class TextGenerator < Generator[String]
       def initialize: (min_size: Integer, max_size: Integer?, ?alphabet: String?, ?codec: String?, ?min_codepoint: Integer?, ?max_codepoint: Integer?, ?categories: Array[String]?, ?exclude_categories: Array[String]?, ?include_characters: String?, ?exclude_characters: String?) -> void
       def do_draw: (untyped tc) -> String
 
@@ -206,19 +215,19 @@ module Hegel
       def alphabet_generator: () -> CharactersGenerator
     end
 
-    class ArrayGenerator < Generator
-      def initialize: (Generator elements, min_size: Integer, max_size: Integer?, ?unique: bool) -> void
-      def do_draw: (untyped tc) -> Array[untyped]
+    class ArrayGenerator[out T] < Generator[Array[T]]
+      def initialize: (Generator[T] elements, min_size: Integer, max_size: Integer?, ?unique: bool) -> void
+      def do_draw: (untyped tc) -> Array[T]
 
       private
 
-      def draw_elements: (untyped tc, Integer max_size) -> Array[untyped]
-      def draw_element: (untyped tc) -> untyped
+      def draw_elements: (untyped tc, Integer max_size) -> Array[T]
+      def draw_element: (untyped tc) -> T
     end
 
-    class JustGenerator < Generator
-      def initialize: (untyped value) -> void
-      def do_draw: (untyped tc) -> untyped
+    class JustGenerator[out T] < Generator[T]
+      def initialize: (T value) -> void
+      def do_draw: (untyped tc) -> T
     end
 
     module SequenceDrawing
@@ -229,79 +238,81 @@ module Hegel
       def draw_index_sample: (untyped tc, Integer size, Integer min_size, Integer? max_size) -> Array[Integer]
     end
 
-    class PermutationsGenerator < Generator
+    class PermutationsGenerator[out T] < Generator[Array[T]]
       include SequenceDrawing
 
-      def initialize: (untyped elements) -> void
-      def do_draw: (untyped tc) -> Array[untyped]
+      def initialize: (_Elements[T] elements) -> void
+      def do_draw: (untyped tc) -> Array[T]
     end
 
-    class SubsequencesGenerator < Generator
+    class SubsequencesGenerator[out T] < Generator[Array[T]]
       include SequenceDrawing
 
-      def initialize: (untyped elements, min_size: Integer, max_size: Integer?) -> void
-      def do_draw: (untyped tc) -> Array[untyped]
+      def initialize: (_Elements[T] elements, min_size: Integer, max_size: Integer?) -> void
+      def do_draw: (untyped tc) -> Array[T]
     end
 
-    class SamplesGenerator < Generator
+    class SamplesGenerator[out T] < Generator[Array[T]]
       include SequenceDrawing
 
-      def initialize: (untyped elements, min_size: Integer, max_size: Integer?, replacement: bool) -> void
-      def do_draw: (untyped tc) -> Array[untyped]
+      def initialize: (_Elements[T] elements, min_size: Integer, max_size: Integer?, replacement: bool) -> void
+      def do_draw: (untyped tc) -> Array[T]
 
       private
 
       def validate_for: (Integer size) -> void
-      def draw_with_replacement: (untyped tc, Array[untyped] elements) -> Array[untyped]
+      def draw_with_replacement: (untyped tc, Array[untyped] elements) -> Array[T]
     end
 
-    class SampledFromGenerator < Generator
-      def initialize: (untyped collection) -> void
-      def do_draw: (untyped tc) -> untyped
+    class SampledFromGenerator[out T] < Generator[T]
+      def initialize: (_Elements[T] collection) -> void
+      def do_draw: (untyped tc) -> T
     end
 
-    class OneOfGenerator < Generator
-      def initialize: (Array[Generator] generators) -> void
-      def do_draw: (untyped tc) -> untyped
+    class OneOfGenerator[out T] < Generator[T]
+      def initialize: (Array[Generator[T]] generators) -> void
+      def do_draw: (untyped tc) -> T
     end
 
-    class OptionalGenerator < Generator
-      def initialize: (Generator generator) -> void
-      def do_draw: (untyped tc) -> untyped
+    class OptionalGenerator[out T] < Generator[T?]
+      def initialize: (Generator[T] generator) -> void
+      def do_draw: (untyped tc) -> T?
     end
 
-    class TupleGenerator < Generator
-      def initialize: (Array[Generator] generators) -> void
-      def do_draw: (untyped tc) -> Array[untyped]
+    # T is the whole tuple, such as [Integer, String]. RBS has no variadic
+    # generics, so Syntax::Methods#tuples names T for up to five generators.
+    class TupleGenerator[out T] < Generator[T]
+      def initialize: (Array[Generator[untyped]] generators) -> void
+      def do_draw: (untyped tc) -> T
     end
 
-    class SetGenerator < Generator
-      def initialize: (Generator elements, min_size: Integer, max_size: Integer?) -> void
-      def do_draw: (untyped tc) -> Set[untyped]
+    class SetGenerator[out T] < Generator[Set[T]]
+      def initialize: (Generator[T] elements, min_size: Integer, max_size: Integer?) -> void
+      def do_draw: (untyped tc) -> Set[T]
 
       private
 
-      def draw_elements: (untyped tc, Integer max_size) -> Set[untyped]
-      def draw_element: (untyped tc) -> untyped
+      def draw_elements: (untyped tc, Integer max_size) -> Set[T]
+      def draw_element: (untyped tc) -> T
     end
 
-    class HashGenerator < Generator
+    class HashGenerator[out K, out V] < Generator[Hash[K, V]]
       ENTRY_LABEL: Integer
-      def initialize: (Generator keys, Generator values, min_size: Integer, max_size: Integer?) -> void
-      def do_draw: (untyped tc) -> Hash[untyped, untyped]
+      def initialize: (Generator[K] keys, Generator[V] values, min_size: Integer, max_size: Integer?) -> void
+      def do_draw: (untyped tc) -> Hash[K, V]
 
       private
 
-      def draw_entries: (untyped tc, Integer max_size) -> Hash[untyped, untyped]
-      def draw_entry: (untyped tc) -> [untyped, untyped]
+      def draw_entries: (untyped tc, Integer max_size) -> Hash[K, V]
+      def draw_entry: (untyped tc) -> [K, V]
     end
 
-    class BinaryGenerator < Generator
+    class BinaryGenerator < Generator[String]
       def initialize: (min_size: Integer, max_size: Integer?) -> void
       def do_draw: (untyped tc) -> String
     end
 
-    class FromRegexGenerator < Generator
+    class FromRegexGenerator < Generator[String]
       def initialize: (untyped pattern, fullmatch: bool, ?alphabet: CharactersGenerator?) -> void
       def do_draw: (untyped tc) -> String
 
@@ -310,7 +321,7 @@ module Hegel
       def draw_regex: (untyped tc, untyped alphabet) -> String
     end
 
-    class FromLarkGenerator < Generator
+    class FromLarkGenerator < Generator[String]
       DEFAULT_MAX_SIZE: Integer
       ATTEMPTS: Integer
       ATTEMPT_LABEL: Integer
@@ -325,53 +336,53 @@ module Hegel
       def frozen: [T] (T value) -> T
       def lark_label: (Array[untyped]? names) -> Integer
       def text_label: (untyped value) -> Integer
-      def explicit_terminals: () -> Array[[String, Generator]]
-      def explicit_terminal: (untyped name, untyped generator) -> [String, Generator]
+      def explicit_terminals: () -> Array[[String, Generator[untyped]]]
+      def explicit_terminal: (untyped name, untyped generator) -> [String, Generator[untyped]]
       def compile: (untyped tc, Array[String] names) -> GrammarCache::Compiled
       def compile_with: (untyped tc, Array[String] names, untyped alphabet) -> GrammarCache::Compiled
       def provide_files: (untyped tc, untyped builder) -> void
       def read_import: (String file) -> String?
-      def draw_with_values: (untyped tc, GrammarCache::Compiled compiled, Array[[String, Generator]] terminals) -> String
-      def splice: (untyped tc, GrammarCache::Compiled compiled, Regexp pattern, Array[[String, Generator]] terminals, Integer budget) -> [String, Integer, Integer, Integer]
-      def draw_value: (untyped tc, String name, Generator generator) -> String
+      def draw_with_values: (untyped tc, GrammarCache::Compiled compiled, Array[[String, Generator[untyped]]] terminals) -> String
+      def splice: (untyped tc, GrammarCache::Compiled compiled, Regexp pattern, Array[[String, Generator[untyped]]] terminals, Integer budget) -> [String, Integer, Integer, Integer]
+      def draw_value: (untyped tc, String name, Generator[untyped] generator) -> String
     end
 
-    class EmailsGenerator < Generator
+    class EmailsGenerator < Generator[String]
       def do_draw: (untyped tc) -> String
     end
 
-    class UrlsGenerator < Generator
+    class UrlsGenerator < Generator[String]
       def do_draw: (untyped tc) -> String
     end
 
-    class DomainsGenerator < Generator
+    class DomainsGenerator < Generator[String]
       def initialize: (max_length: Integer) -> void
       def do_draw: (untyped tc) -> String
     end
 
-    class IpAddressesGenerator < Generator
+    class IpAddressesGenerator < Generator[IPAddr]
       def initialize: (v4: bool, v6: bool) -> void
-      def do_draw: (untyped tc) -> untyped
+      def do_draw: (untyped tc) -> IPAddr
 
       private
 
-      def draw_address: (untyped tc) -> untyped
+      def draw_address: (untyped tc) -> IPAddr
     end
 
-    class UuidsGenerator < Generator
+    class UuidsGenerator < Generator[String]
       def initialize: (version: Integer?) -> void
       def do_draw: (untyped tc) -> String
     end
 
-    class DatesGenerator < Generator
+    class DatesGenerator < Generator[Date]
       MIN_DATE: untyped
       MAX_DATE: untyped
 
-      def initialize: (min_value: untyped, max_value: untyped) -> void
-      def do_draw: (untyped tc) -> untyped
+      def initialize: (min_value: Date?, max_value: Date?) -> void
+      def do_draw: (untyped tc) -> Date
     end
 
-    class TimesGenerator < Generator
+    class TimesGenerator < Generator[String]
       MIDNIGHT: String
       LAST_MICROSECOND: String
       FORMAT: Regexp
@@ -384,7 +395,7 @@ module Hegel
       def parse: (untyped value, String name) -> Array[Integer]
     end
 
-    class DatetimesGenerator < Generator
+    class DatetimesGenerator < Generator[Time]
       MIN_DATETIME: Time
       MAX_DATETIME: Time
 
@@ -392,59 +403,62 @@ module Hegel
       def do_draw: (untyped tc) -> Time
     end
 
-    class DateStringsGenerator < Generator
+    class DateStringsGenerator < Generator[String]
       def do_draw: (untyped tc) -> String
     end
 
-    class TimeStringsGenerator < Generator
+    class TimeStringsGenerator < Generator[String]
       def do_draw: (untyped tc) -> String
     end
 
-    class DatetimeStringsGenerator < Generator
+    class DatetimeStringsGenerator < Generator[String]
       def do_draw: (untyped tc) -> String
     end
 
-    class DurationsGenerator < Generator
+    class DurationsGenerator < Generator[Integer]
       MAX_NANOSECONDS: Integer
 
       def initialize: (min_value: Integer, max_value: Integer) -> void
       def do_draw: (untyped tc) -> Integer
     end
 
-    class CompositeGenerator < Generator
-      def initialize: () { (CompositeGenerator::BlockTestCase) -> untyped } -> void
-      def do_draw: (untyped tc) -> untyped
+    class CompositeGenerator[out T] < Generator[T]
+      def initialize: () { (CompositeGenerator::BlockTestCase) -> T } -> void
+      def do_draw: (untyped tc) -> T
 
       class BlockTestCase
         def initialize: (untyped tc) -> void
-        def draw: (Generator generator) -> untyped
+        def draw: [U] (Generator[U] generator) -> U
         def draw_integer: (Integer min_value, Integer max_value) -> Integer
         def draw_boolean: (?Float p) -> bool
       end
     end
 
-    class DeferredGenerator < Generator
+    # Syntax::Methods#deferred cannot see T, since the generator arrives
+    # later through #set. A caller names it:
+    #   tree = deferred #: Hegel::Generators::DeferredGenerator[Tree]
+    class DeferredGenerator[T] < Generator[T]
       def initialize: () -> void
-      def set: (Generator generator) -> void
-      def do_draw: (untyped tc) -> untyped
+      def set: (Generator[T] generator) -> void
+      def do_draw: (untyped tc) -> T
     end
 
-    class RecursiveGenerator < Generator
+    class RecursiveGenerator[T] < Generator[T]
       UINT64_MAX: Integer
 
-      def initialize: (untyped leaf, max_depth: untyped, max_leaves: untyped) ?{ (SubtreeGenerator) -> untyped } -> void
-      def do_draw: (untyped tc) -> untyped
+      def initialize: (Generator[T] leaf, max_depth: untyped, max_leaves: untyped) ?{ (SubtreeGenerator[T]) -> Generator[T] } -> void
+      def do_draw: (untyped tc) -> T
 
       private
 
       def validate_bound: (String name, untyped value) -> void
-      def draw_recursion: (untyped tc) -> untyped
+      def draw_recursion: (untyped tc) -> T
     end
 
-    class SubtreeGenerator < Generator
-      def initialize: (Generator leaf, ^(SubtreeGenerator) -> untyped branch, TestCase::Recursion recursion, Integer depth, Integer label) -> void
-      def do_draw: (untyped tc) -> untyped
-      def draw_subtree: (untyped tc) -> untyped
+    class SubtreeGenerator[T] < Generator[T]
+      def initialize: (Generator[T] leaf, ^(SubtreeGenerator[T]) -> Generator[T] branch, TestCase::Recursion recursion, Integer depth, Integer label) -> void
+      def do_draw: (untyped tc) -> T
+      def draw_subtree: (untyped tc) -> T
     end
 
     extend Syntax::Methods
@@ -490,12 +504,12 @@ module Hegel
       def values_reusable: () -> ValuesReusable
       def values_consumed: () -> ValuesConsumed
 
-      class ValuesReusable < Generator
+      class ValuesReusable < Generator[untyped]
         def initialize: (untyped pool, Hash[Integer, untyped] values) -> void
         def do_draw: (untyped tc) -> untyped
       end
 
-      class ValuesConsumed < Generator
+      class ValuesConsumed < Generator[untyped]
         def initialize: (untyped pool, Hash[Integer, untyped] values) -> void
         def do_draw: (untyped tc) -> untyped
         def do_draw_filtered: (untyped tc, Proc predicate) -> untyped
@@ -513,36 +527,41 @@ module Hegel
       def integers: (?min_value: Integer?, ?max_value: Integer?) -> Generators::IntegerGenerator
       def floats: (?min_value: Float?, ?max_value: Float?, ?allow_nan: bool?, ?allow_infinity: bool?, ?exclude_min: bool, ?exclude_max: bool, ?allow_subnormal: bool?) -> Generators::FloatGenerator
       def text: (?min_size: Integer, ?max_size: Integer?, ?alphabet: String?, ?codec: String?, ?min_codepoint: Integer?, ?max_codepoint: Integer?, ?categories: Array[String]?, ?exclude_categories: Array[String]?, ?include_characters: String?, ?exclude_characters: String?) -> Generators::TextGenerator
-      def arrays: (Generator elements, ?min_size: Integer, ?max_size: Integer?, ?unique: bool) -> Generators::ArrayGenerator
-      def just: (untyped value) -> Generators::JustGenerator
-      def sampled_from: (untyped collection) -> Generators::SampledFromGenerator
-      def permutations: (untyped elements) -> Generators::PermutationsGenerator
-      def subsequences: (untyped elements, ?min_size: Integer, ?max_size: Integer?) -> Generators::SubsequencesGenerator
-      def samples: (untyped elements, ?min_size: Integer, ?max_size: Integer?, ?replacement: bool) -> Generators::SamplesGenerator
-      def one_of: (*Generator generators) -> Generators::OneOfGenerator
-      def optional: (Generator generator) -> Generators::OptionalGenerator
-      def tuples: (*Generator generators) -> Generators::TupleGenerator
-      def sets: (Generator elements, ?min_size: Integer, ?max_size: Integer?) -> Generators::SetGenerator
-      def hashes: (Generator keys, Generator values, ?min_size: Integer, ?max_size: Integer?) -> Generators::HashGenerator
+      def arrays: [T] (Generator[T] elements, ?min_size: Integer, ?max_size: Integer?, ?unique: bool) -> Generators::ArrayGenerator[T]
+      def just: [T] (T value) -> Generators::JustGenerator[T]
+      def sampled_from: [T] (_Elements[T] collection) -> Generators::SampledFromGenerator[T]
+      def permutations: [T] (_Elements[T] elements) -> Generators::PermutationsGenerator[T]
+      def subsequences: [T] (_Elements[T] elements, ?min_size: Integer, ?max_size: Integer?) -> Generators::SubsequencesGenerator[T]
+      def samples: [T] (_Elements[T] elements, ?min_size: Integer, ?max_size: Integer?, ?replacement: bool) -> Generators::SamplesGenerator[T]
+      def one_of: [T] (*Generator[T] generators) -> Generators::OneOfGenerator[T]
+      def optional: [T] (Generator[T] generator) -> Generators::OptionalGenerator[T]
+      def tuples: [A] (Generator[A]) -> Generators::TupleGenerator[[A]]
+                | [A, B] (Generator[A], Generator[B]) -> Generators::TupleGenerator[[A, B]]
+                | [A, B, C] (Generator[A], Generator[B], Generator[C]) -> Generators::TupleGenerator[[A, B, C]]
+                | [A, B, C, D] (Generator[A], Generator[B], Generator[C], Generator[D]) -> Generators::TupleGenerator[[A, B, C, D]]
+                | [A, B, C, D, E] (Generator[A], Generator[B], Generator[C], Generator[D], Generator[E]) -> Generators::TupleGenerator[[A, B, C, D, E]]
+                | (*Generator[untyped] generators) -> Generators::TupleGenerator[Array[untyped]]
+      def sets: [T] (Generator[T] elements, ?min_size: Integer, ?max_size: Integer?) -> Generators::SetGenerator[T]
+      def hashes: [K, V] (Generator[K] keys, Generator[V] values, ?min_size: Integer, ?max_size: Integer?) -> Generators::HashGenerator[K, V]
       def characters: (?codec: String?, ?min_codepoint: Integer?, ?max_codepoint: Integer?, ?categories: Array[String]?, ?exclude_categories: Array[String]?, ?include_characters: String?, ?exclude_characters: String?) -> Generators::CharactersGenerator
       def binary: (?min_size: Integer, ?max_size: Integer?) -> Generators::BinaryGenerator
       def from_regex: (untyped pattern, ?fullmatch: bool, ?alphabet: Generators::CharactersGenerator?) -> Generators::FromRegexGenerator
-      def from_lark: (untyped grammar, ?start: String?, ?explicit: Hash[String | Symbol, Generator], ?alphabet: Generators::CharactersGenerator?, ?max_size: Integer?, ?max_depth: Integer?, ?import_path: untyped) -> Generators::FromLarkGenerator
+      def from_lark: (untyped grammar, ?start: String?, ?explicit: Hash[String | Symbol, Generator[untyped]], ?alphabet: Generators::CharactersGenerator?, ?max_size: Integer?, ?max_depth: Integer?, ?import_path: untyped) -> Generators::FromLarkGenerator
       def emails: () -> Generators::EmailsGenerator
       def urls: () -> Generators::UrlsGenerator
       def domains: (?max_length: Integer) -> Generators::DomainsGenerator
       def ip_addresses: (?v4: bool, ?v6: bool) -> Generators::IpAddressesGenerator
       def uuids: (?version: Integer?) -> Generators::UuidsGenerator
-      def dates: (?min_value: untyped, ?max_value: untyped) -> Generators::DatesGenerator
+      def dates: (?min_value: Date?, ?max_value: Date?) -> Generators::DatesGenerator
       def times: (?min_value: String?, ?max_value: String?) -> Generators::TimesGenerator
       def datetimes: (?min_value: Time?, ?max_value: Time?) -> Generators::DatetimesGenerator
       def date_strings: () -> Generators::DateStringsGenerator
       def time_strings: () -> Generators::TimeStringsGenerator
       def datetime_strings: () -> Generators::DatetimeStringsGenerator
       def durations: (?min_value: Integer, ?max_value: Integer) -> Generators::DurationsGenerator
-      def composite: () { (Generators::CompositeGenerator::BlockTestCase) -> untyped } -> Generators::CompositeGenerator
-      def deferred: () -> Generators::DeferredGenerator
-      def recursive: (Generator leaf, ?max_depth: Integer, ?max_leaves: Integer) { (Generators::SubtreeGenerator) -> Generator } -> Generators::RecursiveGenerator
+      def composite: [T] () { (Generators::CompositeGenerator::BlockTestCase) -> T } -> Generators::CompositeGenerator[T]
+      def deferred: () -> Generators::DeferredGenerator[untyped]
+      def recursive: [T] (Generator[T] leaf, ?max_depth: Integer, ?max_leaves: Integer) { (Generators::SubtreeGenerator[T]) -> Generator[T] } -> Generators::RecursiveGenerator[T]
     end
   end
 

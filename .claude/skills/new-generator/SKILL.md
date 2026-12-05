@@ -99,7 +99,13 @@ inside `do_draw`, never `tc.draw`.
 - Add the factory method to `Hegel::Syntax::Methods`
   (`lib/hegel/syntax/methods.rb`) -- its own header comment names this "the
   one place any of these five methods is defined."
-- Add the class and method signatures to `sig/hegel.rbs`.
+- Add the class and method signatures to `sig/hegel.rbs`. The class names
+  what it draws as its type argument (`class FooGenerator < Generator[Foo]`,
+  or `class FooGenerator[out T] < Generator[Array[T]]` for one built from
+  another generator), and the factory method returns it (ADR 0039).
+- Draw from it in `examples/typed_tests/test/generator_types_test.rb`, under a
+  `# @type var` line naming the type and with an `assert_kind_of` on the
+  value, so Steep and the run both hold the signature to the code.
 - If the generator needs a new native call, add the binding to
   `lib/hegel/lib_hegel/real.rb`, and at the same time: a matching method on
   `test/support/fake_lib_hegel.rb`'s `Fake`, a new entry in
@@ -168,10 +174,10 @@ test because it reads as coverage:
   hand. A `min == max` draw catches that. Give it `13:45:06.123456`, not
   `00:00:00` or `23:59:59`. A boundary value is symmetric under swapping
   minute and second, so a transcription that transposes them would pass.
-- **A stdlib type does not resolve in `sig/hegel.rbs`.** The completion
-  check is bare `rbs -I sig validate` with no `-r`, so `Date` and `IPAddr`
-  fail to resolve while `Time` and `String`, being core, do not. Declare a
-  stdlib-typed return as `untyped`.
+- **A stdlib type needs its library named.** `Time` and `String` are core,
+  but `Date` and `IPAddr` resolve only because `sig/manifest.yaml` names the
+  `date` and `ipaddr` libraries, and `rake types` validates with `-r` for
+  each. A generator that draws another stdlib type adds its library to both.
 
 ## Final checklist
 
@@ -184,5 +190,5 @@ test because it reads as coverage:
       conformance test, together
 - [ ] Tests 1-4 written, test 5 considered
 - [ ] `bundle exec rake` passes (100% line and branch coverage)
-- [ ] `bundle exec rbs validate` passes
+- [ ] `bundle exec rake types` passes
 - [ ] `git grep -l FFI:: lib/` still returns exactly `lib/hegel/lib_hegel/real.rb`

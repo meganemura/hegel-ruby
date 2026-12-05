@@ -357,19 +357,21 @@ module Hegel
     end
 
     # Hegel::Syntax::Methods#sampled_from. One element of +collection+,
-    # picked by drawing an index in [0, collection.size - 1].
+    # picked by drawing an index in [0, collection.size - 1]. It reads the
+    # collection through to_a, as permutations, subsequences, and samples
+    # do, so a Range works here too: a Range has no empty?.
     class SampledFromGenerator < Generator
       def initialize(collection)
         @collection = collection
       end
 
       def do_draw(tc)
-        raise Hegel::Error, "sampled_from: collection must not be empty" if @collection.empty?
+        elements = @collection.to_a
+        raise Hegel::Error, "sampled_from: collection must not be empty" if elements.empty?
 
         tc.start_span(label)
         begin
-          index = tc.generate_integer(0, @collection.size - 1)
-          @collection.to_a[index]
+          elements[tc.generate_integer(0, elements.size - 1)]
         ensure
           tc.stop_span(discard: false)
         end

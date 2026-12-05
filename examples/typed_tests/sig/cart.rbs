@@ -1,0 +1,13 @@
+class Cart
+  class Line
+    attr_reader name: String
+    attr_reader yen: Integer
+    attr_reader quantity: Integer
+    def self.new: (name: String, yen: Integer, quantity: Integer) -> Line
+  end
+
+  def initialize: () -> void
+  def add: (String name, Integer yen, ?quantity: Integer) -> self
+  def total: () -> Integer
+  def names: () -> Array[String]
+end
