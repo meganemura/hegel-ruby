@@ -39,11 +39,12 @@ of the values a draw returns.
 - `deferred` cannot see its type, since the generator arrives later through
   `set`. It returns `DeferredGenerator[untyped]`, and a caller names the type
   with an annotation.
-- `sampled_from` takes a `_Collection[T]`, the three methods it calls:
-  `to_a`, `size`, and `empty?`. `permutations`, `subsequences`, and
-  `samples` call `to_a` alone, so they take an `_Elements[T]`, which a Range
-  also fits. A Range has no `empty?`, so `sampled_from(1..9)` raises when it
-  is drawn, and the signature now says so before it runs.
+- `sampled_from`, `permutations`, `subsequences`, and `samples` take an
+  `_Elements[T]`, the one method they call: `to_a`. An Array, a Set, a Hash,
+  and a Range all fit. Writing this type showed that `sampled_from` also
+  called `empty?`, which a Range lacks, so `sampled_from(1..9)` raised
+  `NoMethodError` when drawn; it now reads `to_a` first, like the other
+  three.
 - `dates` draws a `Date` and `ip_addresses` an `IPAddr`. `sig/manifest.yaml`
   names the `date` and `ipaddr` signatures, so a project that loads this
   gem's signatures gets them too.

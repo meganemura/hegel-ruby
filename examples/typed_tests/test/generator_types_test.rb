@@ -59,7 +59,7 @@ class GeneratorTypesTest < Minitest::Test
       assert_kind_of Symbol, symbol
 
       # @type var picked: Integer
-      picked = tc.draw(sampled_from((1..9).to_a))
+      picked = tc.draw(sampled_from(1..9))
       assert_kind_of Integer, picked
 
       # @type var orders: Array[Symbol]

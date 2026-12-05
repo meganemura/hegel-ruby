@@ -11,6 +11,12 @@
   `ipaddr` signatures, which `dates` and `ip_addresses` draw. See
   `examples/typed_tests` and ADR 0039.
 
+### Fixed
+
+- `sampled_from` accepts a Range, as `permutations`, `subsequences`, and
+  `samples` already did. `sampled_from(1..9)` raised `NoMethodError`
+  (`undefined method 'empty?'`) when it was drawn.
+
 ## [0.5.6] - 2026-12-02
 
 ### Engine: libhegel 0.53.3 (was 0.53.2)

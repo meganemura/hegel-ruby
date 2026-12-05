@@ -3,20 +3,11 @@ module Hegel
   LIBHEGEL_VERSION: String
   FATAL_EXCEPTIONS: Array[singleton(Exception)]
 
-  # What permutations, subsequences, and samples read from their argument:
-  # they call to_a alone, so a Range fits as well as an Array, a Set, or a
-  # Hash.
+  # What sampled_from, permutations, subsequences, and samples read from
+  # their argument: they call to_a alone, so a Range fits as well as an
+  # Array, a Set, or a Hash.
   interface _Elements[T]
     def to_a: () -> Array[T]
-  end
-
-  # What sampled_from reads from its argument. It also asks empty? and size,
-  # so a Range, which has no empty?, does not fit: sampled_from(1..9) raises
-  # NoMethodError when it is drawn.
-  interface _Collection[T]
-    include _Elements[T]
-    def empty?: () -> bool
-    def size: () -> Integer
   end
 
   class Error < StandardError
@@ -274,7 +265,7 @@ module Hegel
     end
 
     class SampledFromGenerator[out T] < Generator[T]
-      def initialize: (_Collection[T] collection) -> void
+      def initialize: (_Elements[T] collection) -> void
       def do_draw: (untyped tc) -> T
     end
 
@@ -538,7 +529,7 @@ module Hegel
       def text: (?min_size: Integer, ?max_size: Integer?, ?alphabet: String?, ?codec: String?, ?min_codepoint: Integer?, ?max_codepoint: Integer?, ?categories: Array[String]?, ?exclude_categories: Array[String]?, ?include_characters: String?, ?exclude_characters: String?) -> Generators::TextGenerator
       def arrays: [T] (Generator[T] elements, ?min_size: Integer, ?max_size: Integer?, ?unique: bool) -> Generators::ArrayGenerator[T]
       def just: [T] (T value) -> Generators::JustGenerator[T]
-      def sampled_from: [T] (_Collection[T] collection) -> Generators::SampledFromGenerator[T]
+      def sampled_from: [T] (_Elements[T] collection) -> Generators::SampledFromGenerator[T]
       def permutations: [T] (_Elements[T] elements) -> Generators::PermutationsGenerator[T]
       def subsequences: [T] (_Elements[T] elements, ?min_size: Integer, ?max_size: Integer?) -> Generators::SubsequencesGenerator[T]
       def samples: [T] (_Elements[T] elements, ?min_size: Integer, ?max_size: Integer?, ?replacement: bool) -> Generators::SamplesGenerator[T]
