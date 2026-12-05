@@ -197,6 +197,66 @@ Expected: [0, 0]
   Actual: [0]
 ```
 
+## Type-checking your tests
+
+The gem ships RBS signatures in which each generator carries the type of the
+values it draws. `integers` is a `Generator[Integer]`, `arrays(text)` is a
+`Generator[Array[String]]`, and `tc.draw` returns that type. Add your tests to
+a [Steep](https://github.com/soutaro/steep) target, and Steep reports a drawn
+value passed with the wrong type before any test runs:
+
+```ruby
+# Steepfile
+target :test do
+  check "test"
+  signature "sig"
+  library "hegeltest", "minitest"
+  configure_code_diagnostics do |hash|
+    # A test method needs no signature of its own.
+    hash[Steep::Diagnostic::Ruby::UndeclaredMethodDefinition] = nil
+  end
+end
+```
+
+```rbs
+# sig/tests.rbs
+class Minitest::Test
+  include Hegel::Syntax::Methods
+end
+
+class CartTest < Minitest::Test
+end
+```
+
+```ruby
+# test/cart_test.rb, where sig/ says Cart#add takes (String name, Integer yen)
+class CartTest < Minitest::Test
+  def test_price
+    Hegel.test do |tc|
+      Cart.new.add("tea", tc.draw(text))
+    end
+  end
+end
+```
+
+```
+test/cart_test.rb:4:26: [error] Cannot pass a value of type `::String` as an argument of type `::Integer`
+│   ::String <: ::Integer
+│     ::Object <: ::Integer
+│       ::BasicObject <: ::Integer
+│
+│ Diagnostic ID: Ruby::ArgumentTypeMismatch
+│
+└       Cart.new.add("tea", tc.draw(text))
+                            ~~~~~~~~~~~~~
+```
+
+`map` changes the type with the block, and `one_of(integers, text)` draws an
+`Integer | String`. `deferred` cannot see its type, so name it:
+`tree = deferred #: Hegel::Generators::DeferredGenerator[Tree]`.
+[examples/typed_tests](examples/typed_tests) is a complete project, and CI
+type-checks it.
+
 ## Generators
 
 | Kind | Generators |

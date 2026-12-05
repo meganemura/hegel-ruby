@@ -197,6 +197,63 @@ Expected: [0, 0]
   Actual: [0]
 ```
 
+## テストを型で検査する
+
+この gem は RBS の型を同梱しています。
+どのジェネレーターも、作る値の型を持っています。
+`integers` は `Generator[Integer]`、`arrays(text)` は `Generator[Array[String]]` で、`tc.draw` はその型を返します。
+テストを [Steep](https://github.com/soutaro/steep) の検査対象に入れると、作った値を型の合わない場所に渡したとき、テストを実行する前に Steep が教えてくれます。
+
+```ruby
+# Steepfile
+target :test do
+  check "test"
+  signature "sig"
+  library "hegeltest", "minitest"
+  configure_code_diagnostics do |hash|
+    # テストのメソッドに型は書かなくてよい
+    hash[Steep::Diagnostic::Ruby::UndeclaredMethodDefinition] = nil
+  end
+end
+```
+
+```rbs
+# sig/tests.rbs
+class Minitest::Test
+  include Hegel::Syntax::Methods
+end
+
+class CartTest < Minitest::Test
+end
+```
+
+```ruby
+# test/cart_test.rb (sig/ では Cart#add は (String name, Integer yen) を受け取る)
+class CartTest < Minitest::Test
+  def test_price
+    Hegel.test do |tc|
+      Cart.new.add("tea", tc.draw(text))
+    end
+  end
+end
+```
+
+```
+test/cart_test.rb:4:26: [error] Cannot pass a value of type `::String` as an argument of type `::Integer`
+│   ::String <: ::Integer
+│     ::Object <: ::Integer
+│       ::BasicObject <: ::Integer
+│
+│ Diagnostic ID: Ruby::ArgumentTypeMismatch
+│
+└       Cart.new.add("tea", tc.draw(text))
+                            ~~~~~~~~~~~~~
+```
+
+`map` はブロックが返す型に変わり、`one_of(integers, text)` は `Integer | String` を作ります。
+`deferred` は自分の型を知らないので、`tree = deferred #: Hegel::Generators::DeferredGenerator[Tree]` のように型を書きます。
+[examples/typed_tests](examples/typed_tests) に動く一式があり、CI で型を検査しています。
+
 ## ジェネレーター
 
 | 種類 | ジェネレーター |

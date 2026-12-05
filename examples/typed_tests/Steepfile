@@ -1,0 +1,34 @@
+# frozen_string_literal: true
+
+D = Steep::Diagnostic
+
+# The test code a project writes. A value drawn from a generator carries the
+# generator's type, so passing it to Cart with the wrong type is a Steep
+# error before any test runs.
+target :test do
+  check "test"
+  signature "sig"
+  library "hegeltest", "minitest"
+  configure_code_diagnostics(D::Ruby.strict) do |hash|
+    # Steep reports a crash inside its own checker as a hint, and a syntax
+    # error as information, so either one would hide a file it skipped.
+    hash[D::Ruby::UnexpectedError] = :error
+    hash[D::Ruby::SyntaxError] = :error
+    # Minitest finds a test method by its name; nothing calls it with
+    # arguments, so it needs no signature of its own.
+    hash[D::Ruby::UndeclaredMethodDefinition] = nil
+  end
+end
+
+# Code that must not type-check. `rake types` holds Steep's report on it to
+# steep_expectations.yml, one ArgumentTypeMismatch per test method.
+target :mistakes do
+  check "mistakes"
+  signature "sig"
+  library "hegeltest", "minitest"
+  configure_code_diagnostics(D::Ruby.strict) do |hash|
+    hash[D::Ruby::UnexpectedError] = :error
+    hash[D::Ruby::SyntaxError] = :error
+    hash[D::Ruby::UndeclaredMethodDefinition] = nil
+  end
+end

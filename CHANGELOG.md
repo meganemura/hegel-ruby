@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- Each generator in `sig/hegel.rbs` carries the type of the values it draws,
+  as `Generator[T]`, and `TestCase#draw` returns that type. A project that
+  type-checks its tests with Steep now finds a drawn value passed with the
+  wrong type before the tests run. `sig/manifest.yaml` names the `date` and
+  `ipaddr` signatures, which `dates` and `ip_addresses` draw. See
+  `examples/typed_tests` and ADR 0039.
+
 ## [0.5.6] - 2026-12-02
 
 ### Engine: libhegel 0.53.3 (was 0.53.2)
