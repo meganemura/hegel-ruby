@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-08
+
+### Engine: libhegel 0.53.4 (was 0.53.3)
+
+The [libhegel 0.53.4 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.4)
+describe 0.53.4.
+
+Each platform gem carries `libhegel` 0.53.4. A caller has nothing to
+change. The C ABI keeps the same functions, arguments, and constants.
+
+In 0.53.4, the value of a span label no longer changes what a seed
+generates. Thus a run with a fixed `seed:` can generate different test cases
+than the same run did with 0.53.3. This change occurs one time. A
+failure that the example database keeps still replays, because the
+database keeps the choices of a test case and not its seed.
+
 ### Added
 
 - Each generator in `sig/hegel.rbs` carries the type of the values it draws,
@@ -696,6 +712,7 @@ The engine is called through the `ffi` gem. Each platform gem carries the
 matching `libhegel` 0.32.5 build. The platform-independent gem carries none,
 so a run on it needs `HEGEL_LIBHEGEL_PATH` pointing at a local build.
 
+[0.5.7]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.7
 [0.5.6]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.6
 [0.5.5]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.5
 [0.5.4]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.4
