@@ -8,6 +8,8 @@ module Hegel
   # reports each run's verdict as the assertion
   # "<class_name>::<function> passes properties" at file:begin_line, so two
   # calls that share a class_name and a function share one assertion.
+  # Since libhegel 0.53.5 the engine also names the function in the error of
+  # an Unsatisfiable run, outside Antithesis too.
   TestLocation = Data.define(:file, :begin_line, :class_name, :function)
 
   class TestLocation

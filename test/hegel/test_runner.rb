@@ -1075,6 +1075,10 @@ class TestRunner < Minitest::Test
     end
 
     assert_includes error.message, "Unsatisfiable"
+    # Since libhegel 0.53.5 the engine names the test function of the test
+    # location in an Unsatisfiable error. Hegel.test takes that name from
+    # its caller's frame (ADR 0027), so the name is this method's name.
+    assert_includes error.message, %(The test was "#{__method__}".)
   end
 
   # phases: [:generate] against the real engine: the header documents a
