@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-09
+
+### Engine: libhegel 0.53.5 (was 0.53.4)
+
+The [libhegel 0.53.5 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.5)
+describe 0.53.5.
+
+Each platform gem carries `libhegel` 0.53.5. A caller has nothing to
+change. The C ABI keeps the same functions, arguments, and constants.
+
+In 0.53.5, the `Hegel::Error` of an Unsatisfiable run names the test. The
+message ends with `The test was "<name>".`, where `<name>` is the method
+that calls `Hegel.test`. A run with `show_statistics: true` shows the
+line about nondeterministic handling only when the run used
+nondeterministic handling.
+
 ## [0.5.7] - 2026-12-08
 
 ### Engine: libhegel 0.53.4 (was 0.53.3)
@@ -712,6 +728,7 @@ The engine is called through the `ffi` gem. Each platform gem carries the
 matching `libhegel` 0.32.5 build. The platform-independent gem carries none,
 so a run on it needs `HEGEL_LIBHEGEL_PATH` pointing at a local build.
 
+[0.5.8]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.8
 [0.5.7]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.7
 [0.5.6]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.6
 [0.5.5]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.5
