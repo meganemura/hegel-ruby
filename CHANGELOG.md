@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+The RBS signatures mark `TestLocation.names` private and describe
+`DrawName.encloses?` and the runner's exception formatting and location helpers.
+
 ## [0.5.8] - 2026-12-09
 
 ### Engine: libhegel 0.53.5 (was 0.53.4)
