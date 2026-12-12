@@ -3,9 +3,9 @@
 [English README](README.md)
 
 > [!IMPORTANT]
-> **これは非公式のサードパーティ実装です。** Hegel プロジェクトと `libhegel`
-> エンジンは Antithesis, LLC のものです。このリポジトリは Antithesis とも
-> `hegeldev` organization とも関係がなく、先方のレビューや承認も受けていません。
+> **これは非公式のサードパーティ実装です。**
+> Hegel プロジェクトと `libhegel` エンジンは Antithesis, LLC に帰属します。
+> このリポジトリは Antithesis および GitHub の `hegeldev` 組織とは無関係で、いずれからもレビューや承認を受けていません。
 >
 > 公式実装は
 > [Rust](https://github.com/hegeldev/hegel/tree/main/frontends/rust)、
