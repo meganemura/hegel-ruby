@@ -575,6 +575,7 @@ module Hegel
     def self.read_and_parse: (String path) -> untyped
     def self.assignment_nodes: (untyped node, ?Array[untyped] matches) -> Array[untyped]
     def self.covers?: (untyped location, Integer lineno) -> bool
+    def self.encloses?: (untyped outer, untyped inner) -> bool
   end
 
   module Report
@@ -622,7 +623,7 @@ module Hegel
     attr_reader function: String
     def self.new: (file: String, begin_line: Integer, class_name: String, function: String) -> TestLocation
     def self.from_locations: (Array[untyped] locations) -> TestLocation
-    def self.names: (String label, String file, Integer lineno) -> [String, String]
+    private def self.names: (String label, String file, Integer lineno) -> [String, String]
   end
 
   module Runner
@@ -656,6 +657,10 @@ module Hegel
     def self.failure_report: (untyped impl, untyped ctx, untyped failure, GenerationStats stats, Hash[String, Capture] captures, print_blob: bool) -> [Exception, Report::Failure]
     def self.classify: (TestCase test_case) { (TestCase) -> void } -> [Integer, String?, Exception?, Array[[:draw, String, untyped, Integer] | [:note, untyped, Integer]]?]
     def self.origin_for: (Exception exception) -> String
+    def self.summary_for: (Exception exception) -> String
+    def self.detail_for: (Exception exception) -> String
+    def self.utf8: (String text) -> String
+    def self.caller_location: (Exception exception) -> Thread::Backtrace::Location?
     def self.infrastructure?: (String path) -> bool
     def self.not_reproduced_message: () -> String
     def self.multiple_failures_message: (Integer count) -> String
