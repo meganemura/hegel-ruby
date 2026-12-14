@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+### Engine: libhegel 0.53.6 (was 0.53.5)
+
+The [libhegel 0.53.6 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.6)
+describe 0.53.6.
+
+Each platform gem carries `libhegel` 0.53.6. A caller has nothing to
+change. The C ABI keeps all the functions, arguments, and constants of
+0.53.5, and adds functions for observability. This gem does not call the
+new functions.
+
+In 0.53.6, the engine can write a JSON record of each test case and of
+each run. The engine reads this setting from `HEGEL_OBSERVABILITY` or from
+`observability` in `hegel.toml`. When neither is set, the engine writes no
+files. When one is set, the engine writes JSON Lines files under
+`.hegel/observed/`, or under the directory that the setting gives. The
+records from this gem have an empty `arguments` object and an empty
+`representation`, because this gem does not yet send observation data to
+the engine. A run with `show_statistics: true` shows more statistics: for
+each phase, its duration, the typical runtime of a test case, and the
+number of passing, failing, and invalid test cases. It also shows the
+reason that the run stopped, and shrink attempts and target scores when
+the run has them.
+
+### Other changes
+
 The RBS signatures mark `TestLocation.names` private and describe
 `DrawName.encloses?` and the runner's exception formatting and location helpers.
 
