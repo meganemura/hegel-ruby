@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-16
+
+### Engine: libhegel 0.53.7 (was 0.53.6)
+
+The [libhegel 0.53.7 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.7)
+describe 0.53.7.
+
+Each platform gem carries `libhegel` 0.53.7. A caller has nothing to
+change. The C ABI of 0.53.7 is the same as the C ABI of 0.53.6. In 0.53.7,
+the engine skips more redundant test cases during shrinking, and it can
+find smaller integers when the values that cause a failure are in separate
+ranges. Thus a failing run can show a smaller counterexample than before.
+The engine also writes observability records to disk faster, and a run
+that continues past midnight writes all its records under the UTC date
+that the run started.
+
 ## [0.5.9] - 2026-12-15
 
 ### Engine: libhegel 0.53.6 (was 0.53.5)
@@ -758,6 +774,7 @@ The engine is called through the `ffi` gem. Each platform gem carries the
 matching `libhegel` 0.32.5 build. The platform-independent gem carries none,
 so a run on it needs `HEGEL_LIBHEGEL_PATH` pointing at a local build.
 
+[0.5.10]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.10
 [0.5.9]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.9
 [0.5.8]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.8
 [0.5.7]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.7
