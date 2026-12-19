@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-20
+
 ### Engine: libhegel 0.53.8 (was 0.53.7)
 
 The [libhegel 0.53.8 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.8)
@@ -787,6 +789,7 @@ The engine is called through the `ffi` gem. Each platform gem carries the
 matching `libhegel` 0.32.5 build. The platform-independent gem carries none,
 so a run on it needs `HEGEL_LIBHEGEL_PATH` pointing at a local build.
 
+[0.5.11]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.11
 [0.5.10]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.10
 [0.5.9]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.9
 [0.5.8]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.8
