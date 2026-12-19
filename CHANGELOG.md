@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Engine: libhegel 0.53.8 (was 0.53.7)
+
+The [libhegel 0.53.8 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.8)
+describe 0.53.8.
+
+Each platform gem carries `libhegel` 0.53.8. A caller has nothing to
+change. The C ABI keeps all the functions, arguments, and constants of
+0.53.7, and adds the function `hegel_antithesis_setup_complete`. This gem
+does not call the new function. In 0.53.8, the engine sends its Antithesis
+events through libvoidstar when it can load libvoidstar, and otherwise
+appends them to `$ANTITHESIS_OUTPUT_DIR/sdk.jsonl`. Outside
+Antithesis, the engine operates as in 0.53.7.
+
 ## [0.5.10] - 2026-12-16
 
 ### Engine: libhegel 0.53.7 (was 0.53.6)
