@@ -32,10 +32,10 @@ end
 
 ## `test_cases` is a generation budget, not an iteration count
 
-Measured against 0.53.7 on linux-amd64 with Ruby 4.0.6, over 60 runs, a run
+Measured against 0.53.8 on linux-amd64 with Ruby 4.0.6, over 60 runs, a run
 configured for 20 test cases whose body failed when a drawn integer in
-0..1_000_000 passed 500_000 took 86 to 117 iterations over the 40 runs that
-failed; each of the 20 runs that found no failure took exactly 20. Never write a loop, or an assertion, that
+0..1_000_000 passed 500_000 took 86 to 115 iterations over the 31 runs that
+failed; each of the 29 runs that found no failure took exactly 20. Never write a loop, or an assertion, that
 counts iterations.
 
 The budget counts differently again under filtering. With
