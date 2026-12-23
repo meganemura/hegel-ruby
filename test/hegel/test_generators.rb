@@ -342,6 +342,45 @@ class TestGenerators < Minitest::Test
     assert_includes error.message, "must be <= max_value"
   end
 
+  # An exclusive infinite bound leaves no float: the next float after
+  # +inf is +inf again. The engine rejects these as an argument error
+  # since libhegel 0.53.10. Measured against 0.53.8, the same draws
+  # returned Infinity and -Infinity, which the exclusive bound forbids.
+  def test_floats_exclusive_infinite_bound_raises_at_draw_time
+    [
+      [{min_value: Float::INFINITY, exclude_min: true}, "exclude_min"],
+      [{max_value: -Float::INFINITY, exclude_max: true}, "exclude_max"]
+    ].each do |kwargs, name|
+      error = assert_raises(Hegel::Error) do
+        Hegel.test(verbosity: :quiet) { |tc| tc.draw(floats(**kwargs)) }
+      end
+
+      assert_includes error.message, "HEGEL_E_INVALID_ARG"
+      assert_includes error.message, "#{name}=true"
+      assert_includes error.message, "leaves no valid float"
+    end
+  end
+
+  # The range contains 0.0, so only_subnormals_between_bounds? lets it
+  # through, but the exclusive bound removes 0.0 and leaves only
+  # subnormals. The engine rejects this as an argument error since
+  # libhegel 0.53.10. Measured against 0.53.8, the same draws raised
+  # HEGEL_E_INTERNAL, which calls itself a bug in hegel.
+  def test_floats_exclusive_zero_bound_with_only_subnormals_left_raises_at_draw_time
+    [
+      {min_value: 0.0, max_value: 1e-310, exclude_min: true},
+      {min_value: -1e-310, max_value: 0.0, exclude_max: true}
+    ].each do |kwargs|
+      error = assert_raises(Hegel::Error) do
+        Hegel.test(verbosity: :quiet) { |tc| tc.draw(floats(allow_subnormal: false, **kwargs)) }
+      end
+
+      assert_includes error.message, "HEGEL_E_INVALID_ARG"
+      assert_includes error.message, "smallest_nonzero_magnitude"
+      assert_includes error.message, "leaves no value"
+    end
+  end
+
   # min_value == max_value is the boundary the < check must not reject: it
   # names an exact value, not an empty range.
   def test_floats_min_value_equals_max_value_returns_that_value

@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-24
+
+### Engine: libhegel 0.53.10 (was 0.53.8)
+
+The [libhegel 0.53.10 release notes](https://github.com/hegeldev/hegel/releases/tag/libhegel/0.53.10)
+describe 0.53.10. The
+[libhegel changelog at 0.53.10](https://github.com/hegeldev/hegel/blob/libhegel/0.53.10/libhegel/CHANGELOG.md)
+also describes 0.53.9.
+
+Each platform gem carries `libhegel` 0.53.10. A caller has nothing to
+change. The C ABI of 0.53.10 is the same as the C ABI of 0.53.8.
+
+In 0.53.10, the engine rejects float arguments that leave no valid float
+as an argument error. Thus these draws now raise a `Hegel::Error` that
+names `HEGEL_E_INVALID_ARG`:
+
+- `floats(min_value: Float::INFINITY, exclude_min: true)` and
+  `floats(max_value: -Float::INFINITY, exclude_max: true)`. Before, these
+  draws returned `Infinity` and `-Infinity`, which the exclusive bound
+  forbids.
+- `floats` with `allow_subnormal: false`, a bound of 0.0 that is
+  excluded, and no normal float in the range, for example
+  `floats(min_value: 0.0, max_value: 1e-310, exclude_min: true,
+  allow_subnormal: false)`. Before, these draws raised a `Hegel::Error`
+  that names `HEGEL_E_INTERNAL` and calls itself a bug in hegel.
+
+In 0.53.9, the engine uses the same random generator on 32-bit and
+64-bit targets. A seeded run on a 64-bit target generates the same test
+cases as before. Each platform that `Hegel::Locate::ASSET_NAMES` lists
+is a 64-bit target.
+
 ## [0.5.11] - 2026-12-20
 
 ### Engine: libhegel 0.53.8 (was 0.53.7)
@@ -789,6 +820,7 @@ The engine is called through the `ffi` gem. Each platform gem carries the
 matching `libhegel` 0.32.5 build. The platform-independent gem carries none,
 so a run on it needs `HEGEL_LIBHEGEL_PATH` pointing at a local build.
 
+[0.5.12]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.12
 [0.5.11]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.11
 [0.5.10]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.10
 [0.5.9]: https://github.com/meganemura/hegel-ruby/releases/tag/v0.5.9
